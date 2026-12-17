@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Devoluciones CDI · Estado</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #08121f;
+  --card: #0f1d33;
+  --card-2: #142642;
+  --line: #22385a;
+  --grid: #1c2f4d;
+  --text: #e9eff8;
+  --text-2: #9fb1ca;
+  --accent: #00c8ff;
+  --st-firma: #fbb315;
+  --st-pago: #338ced;
+  --st-pagada: #0aac23;
+  --st-alerta: #dc3c3d;
+  --chip-firma-bg: rgba(251,179,21,.16);
+  --chip-pago-bg: rgba(51,140,237,.18);
+  --chip-pagada-bg: rgba(10,172,35,.18);
+  --chip-alerta-bg: rgba(220,60,61,.18);
+  --chip-firma-tx: #ffd36b;
+  --chip-pago-tx: #8cc2ff;
+  --chip-pagada-tx: #6fe07f;
+  --chip-alerta-tx: #ff8e8e;
+}
+@media (prefers-color-scheme: light) {
+  :root:where(:not([data-theme="dark"])) {
+    color-scheme: light;
+    --bg: #f3f6fa; --card: #ffffff; --card-2: #f1f5fa; --line: #dbe3ee; --grid: #e7edf5;
+    --text: #0c1c38; --text-2: #5a6b84; --accent: #0090d4;
+    --st-pago: #257de0;
+    --chip-firma-tx: #8a5a00; --chip-pago-tx: #1757ac; --chip-pagada-tx: #006c10; --chip-alerta-tx: #a8201f;
+  }
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f3f6fa; --card: #ffffff; --card-2: #f1f5fa; --line: #dbe3ee; --grid: #e7edf5;
+  --text: #0c1c38; --text-2: #5a6b84; --accent: #0090d4;
+  --st-pago: #257de0;
+  --chip-firma-tx: #8a5a00; --chip-pago-tx: #1757ac; --chip-pagada-tx: #006c10; --chip-alerta-tx: #a8201f;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+button, input, select { font: inherit; color: inherit; }
+a { color: var(--accent); }
+.muted { color: var(--text-2); }
+[hidden] { display: none !important; }
+
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 14px 24px; border-bottom: 1px solid var(--line); background: var(--card); position: sticky; top: 0; z-index: 5; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.logo { width: 40px; height: 40px; border-radius: 10px; background: #0c1c38; color: #00c8ff; display: grid; place-items: center;
+  font-weight: 800; letter-spacing: .5px; border: 1px solid #00c8ff55; }
+h1 { font-size: 18px; margin: 0; }
+.sub { color: var(--text-2); font-size: 12.5px; }
+.acciones { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.btn { background: var(--card-2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px; cursor: pointer; text-decoration: none; color: var(--text); }
+.btn:hover { border-color: var(--accent); }
+.btn.primario { background: var(--accent); color: #001018; border-color: transparent; font-weight: 600; }
+.banner { background: var(--chip-firma-bg); color: var(--chip-firma-tx); padding: 8px 24px; font-weight: 600; font-size: 13px; }
+.error-banner { background: var(--chip-alerta-bg); color: var(--chip-alerta-tx); padding: 8px 24px; font-weight: 600; font-size: 13px; }
+
+main { padding: 20px 24px 40px; max-width: 1400px; margin: 0 auto; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+.card h2 { font-size: 15px; margin: 0; }
+.card-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+
+.filtros { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
+.seg { display: inline-flex; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+.seg button { background: none; border: 0; padding: 6px 11px; border-radius: 7px; cursor: pointer; color: var(--text-2); white-space: nowrap; }
+.seg button.on { background: var(--card-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); font-weight: 600; }
+.filtros select, .filtros input { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; min-width: 150px; }
+.filtros input { min-width: 220px; flex: 1; max-width: 340px; }
+.limpiar { background: none; border: 0; color: var(--accent); cursor: pointer; padding: 6px; }
+
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.kpi { cursor: pointer; text-align: left; position: relative; overflow: hidden; }
+.kpi::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--k, var(--accent)); }
+.kpi.on { box-shadow: 0 0 0 2px var(--k, var(--accent)); }
+.kpi .t { color: var(--text-2); font-size: 12.5px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+.kpi .n { font-size: 30px; font-weight: 700; margin: 2px 0 0; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.kpi .v { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.kpi .x { color: var(--text-2); font-size: 12px; margin-top: 4px; min-height: 18px; }
+.kpi .x b { color: var(--chip-alerta-tx); }
+
+.graficos { display: grid; grid-template-columns: 1.3fr 1fr; gap: 12px; margin-bottom: 16px; }
+.chart { width: 100%; min-height: 200px; }
+.chart svg { display: block; overflow: visible; }
+.chart .grid { stroke: var(--grid); stroke-width: 1; }
+.chart .base { stroke: var(--line); stroke-width: 1; }
+.chart .ax { fill: var(--text-2); font-size: 11px; }
+.chart .val { fill: var(--text); font-size: 11.5px; font-weight: 600; }
+.chart .hit { fill: transparent; cursor: default; }
+.chart .hit:hover { fill: var(--text); fill-opacity: .05; }
+.f-firma { fill: var(--st-firma); } .f-pago { fill: var(--st-pago); } .f-pagada { fill: var(--st-pagada); }
+.leyenda { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--text-2); }
+.leyenda span { display: inline-flex; align-items: center; gap: 5px; }
+.leyenda i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.vacio { color: var(--text-2); padding: 36px 0; text-align: center; }
+
+.chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.chip.firma { background: var(--chip-firma-bg); color: var(--chip-firma-tx); }
+.chip.pago { background: var(--chip-pago-bg); color: var(--chip-pago-tx); }
+.chip.pagada { background: var(--chip-pagada-bg); color: var(--chip-pagada-tx); }
+.chip.alerta { background: var(--chip-alerta-bg); color: var(--chip-alerta-tx); }
+
+.tabla-wrap { overflow-x: auto; margin: 0 -18px -16px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { padding: 9px 12px; text-align: left; border-top: 1px solid var(--line); vertical-align: top; }
+th { color: var(--text-2); font-weight: 600; font-size: 12px; background: var(--card-2); white-space: nowrap; cursor: pointer; user-select: none; position: sticky; top: 0; }
+th[data-k=""] { cursor: default; }
+th .flecha { opacity: .7; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+td .id { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; color: var(--text-2); }
+td:first-child .id { white-space: nowrap; }
+td .cli { font-weight: 600; }
+td .mot { color: var(--text-2); font-size: 12px; max-width: 260px; }
+td .obs { font-size: 12px; max-width: 220px; }
+tr:hover td { background: var(--card-2); }
+.links a { white-space: nowrap; display: inline-block; margin-right: 8px; text-decoration: none; }
+.dias { white-space: nowrap; }
+.pie { color: var(--text-2); font-size: 12px; margin-top: 14px; text-align: center; }
+
+.acceso { max-width: 440px; margin: 60px auto; }
+.acceso form { display: flex; gap: 8px; margin-top: 12px; }
+.acceso input { flex: 1; background: var(--card-2); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; }
+.error { color: var(--chip-alerta-tx); min-height: 20px; margin: 10px 0 0; }
+.cargando { text-align: center; color: var(--text-2); padding: 60px 0; }
+
+.tip { position: fixed; z-index: 20; pointer-events: none; background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+  padding: 9px 11px; font-size: 12.5px; box-shadow: 0 8px 24px rgba(0,0,0,.35); max-width: 280px; }
+.tip b { display: block; margin-bottom: 4px; }
+.tip .r { display: flex; justify-content: space-between; gap: 14px; }
+.tip .r span:first-child { display: inline-flex; align-items: center; gap: 6px; color: var(--text-2); }
+.tip i { width: 9px; height: 9px; border-radius: 3px; display: inline-block; }
+
+@media (max-width: 1000px) {
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .graficos { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .top, main { padding-left: 14px; padding-right: 14px; }
+  .kpi .n { font-size: 24px; }
+  .filtros input, .filtros select { min-width: 0; flex: 1 1 140px; max-width: none; }
+  .seg { width: 100%; overflow-x: auto; }
+}
+@media (forced-colors: active) {
+  .kpi::before, .chip, .leyenda i { forced-color-adjust: none; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="logo">CDI</div>
+    <div>
+      <h1>Devoluciones · Estado</h1>
+      <div class="sub">Círculo de Importadores</div>
+    </div>
+  </div>
+  <div class="acciones">
+    <span id="actualizado" class="muted"></span>
+    <button class="btn" id="btnRefrescar" hidden>↻ Actualizar</button>
+    <a class="btn" id="lnkSheet" target="_blank" rel="noopener" hidden>Abrir Sheet</a>
+    <button class="btn" id="btnTema" title="Cambiar tema claro / oscuro" aria-label="Cambiar tema">◐</button>
+    <button class="btn" id="btnSalir" hidden>Salir</button>
+  </div>
+</header>
+<div id="demoBanner" class="banner" hidden>Modo demostración: datos de ejemplo, no son solicitudes reales.</div>
+<div id="errorBanner" class="error-banner" hidden></div>
+
+<main>
+  <section id="acceso" class="card acceso" hidden>
+    <h2>Acceso al dashboard</h2>
+    <p class="muted">Abre el enlace de acceso que llegó al correo de contabilidad. También puedes pegar la clave aquí.</p>
+    <form id="formClave" autocomplete="off">
+      <input id="inClave" type="password" placeholder="Clave de acceso" aria-label="Clave de acceso">
+      <button class="btn primario">Entrar</button>
+    </form>
+    <p id="accesoError" class="error"></p>
+  </section>
+
+  <div id="cargando" class="cargando" hidden>Cargando solicitudes…</div>
+
+  <section id="panel" hidden>
+    <div class="filtros">
+      <div class="seg" id="fEstado" role="tablist" aria-label="Estado">
+        <button data-e="" class="on">Todas</button>
+        <button data-e="firma">✎ Pendiente de firma</button>
+        <button data-e="pago">$ Por pagar</button>
+        <button data-e="pagada">✓ Pagadas</button>
+        <button data-e="alerta">⚠ Atrasadas</button>
+      </div>
+      <select id="fProyecto" aria-label="Proyecto"><option value="">Todos los proyectos</option></select>
+      <select id="fSolicitante" aria-label="Solicitante"><option value="">Todos los solicitantes</option></select>
+      <select id="fMes" aria-label="Mes"><option value="">Todos los meses</option></select>
+      <input id="fBuscar" type="search" placeholder="Buscar cliente, ID, motivo…" aria-label="Buscar">
+      <button class="limpiar" id="btnLimpiar" hidden>Limpiar filtros</button>
+    </div>
+
+    <div class="kpis" id="kpis"></div>
+
+    <div class="graficos">
+      <div class="card">
+        <div class="card-h"><h2>Solicitudes por mes</h2><div class="leyenda" id="ley1"></div></div>
+        <div class="chart" id="chMes"></div>
+      </div>
+      <div class="card">
+        <div class="card-h"><h2>Abiertas por solicitante</h2><div class="leyenda" id="ley2"></div></div>
+        <div class="chart" id="chSol"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><h2>Solicitudes <span class="muted" id="conteo"></span></h2>
+        <span class="muted" style="font-size:12px">Clic en un encabezado para ordenar</span></div>
+      <div class="tabla-wrap">
+        <table id="tabla">
+          <thead><tr>
+            <th data-k="estado">Estado</th>
+            <th data-k="creada">Creada</th>
+            <th data-k="dias" class="num">Días</th>
+            <th data-k="cliente">Cliente / motivo</th>
+            <th data-k="valor" class="num">Valor</th>
+            <th data-k="solicitante">Solicitante</th>
+            <th data-k="proyecto">Proyecto</th>
+            <th data-k="aprobadoPor">Aprobado por</th>
+            <th data-k="observaciones">Observaciones</th>
+            <th data-k="">Soportes</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="pie" id="pie"></div>
+  </section>
+</main>
+<div id="tip" class="tip" hidden></div>
+
+<script>
+/* ═══════════ CONFIGURACIÓN ═══════════ */
+const CONFIG = {
+  // URL /exec del Apps Script "Devoluciones CDI · API Dashboard" (solo lectura, pide clave)
+  API_URL: '',
+  SHEET_URL: 'https://docs.google.com/spreadsheets/d/1simMQHNqLO4uVPKH82RbskbUzEbCAKSHwcCDDc4JpY4/edit',
+  DIAS_ALERTA_FIRMA: 2,   // pendiente de firma por más de N días → atrasada
+  DIAS_ALERTA_PAGO: 3,    // firmada sin pagar por más de N días → atrasada
+  REFRESCO_MIN: 5,        // se actualiza sola cada N minutos
+};
+
+const ESTADOS = [
+  { k: 'firma',  nombre: 'Pendiente de firma', icono: '✎' },
+  { k: 'pago',   nombre: 'Por pagar',          icono: '$' },
+  { k: 'pagada', nombre: 'Pagada',             icono: '✓' },
+];
+const EST = Object.fromEntries(ESTADOS.map(e => [e.k, e]));
+const LS_CLAVE = 'devcdi.clave', LS_TEMA = 'devcdi.tema';
+const DEMO = new URLSearchParams(location.search).has('demo') || !CONFIG.API_URL;
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const urlSegura = u => /^https:\/\/(drive|docs)\.google\.com\//.test(u || '') ? u : '';
+const cop = n => '$' + Math.round(Number(n) || 0).toLocaleString('es-CO');
+const copCorto = n => n >= 1e6 ? '$' + (n / 1e6).toLocaleString('es-CO', { maximumFractionDigits: 1 }) + ' M' : cop(n);
+const fechaD = s => { if (!s) return null; const m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}):?(\d{2})?)?/); return m ? new Date(+m[1], m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)) : null; };
+const dias = (a, b) => (a && b) ? Math.max(0, Math.floor((b - a) / 864e5)) : null;
+const ym = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const mesCorto = k => { const [y, m] = k.split('-'); return MESES[m - 1] + ' ' + y.slice(2); };
+const mesLargo = k => { const [y, m] = k.split('-'); return ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'][m - 1] + ' ' + y; };
+const fCorta = d => d ? d.getDate() + ' ' + MESES[d.getMonth()] + (d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : '') : '—';
+
+let ITEMS = [];
+let F = { estado: '', proyecto: '', solicitante: '', mes: '', q: '' };
+let ORDEN = { k: 'creada', dir: -1 };
+let ultimoRefresco = null, timer = null;
+
+/* ═══════════ Tema ═══════════ */
+(function () {
+  const t = localStorage.getItem(LS_TEMA);
+  if (t) document.documentElement.dataset.theme = t;
+  $('#btnTema').onclick = () => {
+    const oscuroAhora = getComputedStyle(document.documentElement).colorScheme.indexOf('dark') >= 0;
+    const nuevo = oscuroAhora ? 'light' : 'dark';
+    document.documentElement.dataset.theme = nuevo;
+    localStorage.setItem(LS_TEMA, nuevo);
+    pintar();
+  };
+})();
+
+/* ═══════════ Acceso ═══════════ */
+(function () {
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (h.get('clave')) {
+    localStorage.setItem(LS_CLAVE, h.get('clave'));
+    history.replaceState(null, '', location.pathname + location.search);
+  }
+})();
+
+$('#formClave').onsubmit = e => {
+  e.preventDefault();
+  const v = $('#inClave').value.trim();
+  if (!v) return;
+  localStorage.setItem(LS_CLAVE, v);
+  $('#inClave').value = '';
+  cargar(true);
+};
+$('#btnSalir').onclick = () => { localStorage.removeItem(LS_CLAVE); mostrarAcceso(''); };
+$('#btnRefrescar').onclick = () => cargar(true);
+
+function mostrarAcceso(msg) {
+  clearInterval(timer);
+  ['#panel', '#cargando', '#btnRefrescar', '#btnSalir', '#lnkSheet'].forEach(s => $(s).hidden = true);
+  $('#actualizado').textContent = '';
+  $('#acceso').hidden = false;
+  $('#accesoError').textContent = msg || '';
+}
+
+async function cargar(mostrarCarga) {
+  $('#errorBanner').hidden = true;
+  if (DEMO) {
+    $('#demoBanner').hidden = false;
+    recibir(demo(), new Date());
+    return;
+  }
+  const clave = localStorage.getItem(LS_CLAVE);
+  if (!clave) return mostrarAcceso('');
+  $('#acceso').hidden = true;
+  if (mostrarCarga && !ITEMS.length) $('#cargando').hidden = false;
+  $('#btnRefrescar').disabled = true;
+  $('#btnRefrescar').textContent = '↻ Actualizando…';
+  try {
+    const r = await fetch(CONFIG.API_URL, { method: 'POST', body: JSON.stringify({ clave }) });
+    const j = await r.json();
+    if (!j.ok) {
+      if (j.error === 'clave') { localStorage.removeItem(LS_CLAVE); return mostrarAcceso('La clave no es válida o fue cambiada. Pide el enlace nuevo a contabilidad.'); }
+      throw new Error(j.error || 'Error desconocido');
+    }
+    recibir(j.items || [], new Date());
+  } catch (err) {
+    $('#cargando').hidden = true;
+    $('#errorBanner').textContent = 'No se pudieron cargar los datos (' + (err.message || err) + '). Intenta con ↻ Actualizar.';
+    $('#errorBanner').hidden = false;
+    if (!ITEMS.length) $('#btnRefrescar').hidden = false;
+  } finally {
+    $('#btnRefrescar').disabled = false;
+    $('#btnRefrescar').textContent = '↻ Actualizar';
+  }
+}
+
+function recibir(items, cuando) {
+  ITEMS = items.map(normalizar);
+  ultimoRefresco = cuando;
+  $('#cargando').hidden = true;
+  $('#panel').hidden = false;
+  $('#btnRefrescar').hidden = false;
+  $('#btnSalir').hidden = DEMO;
+  $('#lnkSheet').hidden = DEMO;
+  $('#lnkSheet').href = CONFIG.SHEET_URL;
+  llenarFiltros();
+  pintar();
+  clearInterval(timer);
+  timer = setInterval(() => cargar(false), CONFIG.REFRESCO_MIN * 60000);
+}
+
+function normalizar(x) {
+  const estado = x.pagado ? 'pagada' : x.firmado ? 'pago' : 'firma';
+  const creadaD = fechaD(x.creada || x.fecha), firmaD = fechaD(x.fechaFirma), pagoD = fechaD(x.fechaPago);
+  const hoy = new Date();
+  let d = null, diasTxt = '';
+  if (estado === 'firma') { d = dias(creadaD, hoy); diasTxt = 'esperando firma'; }
+  else if (estado === 'pago') { d = dias(firmaD || creadaD, hoy); diasTxt = 'firmada, esperando pago'; }
+  else { d = pagoD ? dias(creadaD, pagoD) : null; diasTxt = 'de creación a pago'; }
+  const alerta = (estado === 'firma' && d > CONFIG.DIAS_ALERTA_FIRMA) || (estado === 'pago' && d > CONFIG.DIAS_ALERTA_PAGO);
+  return Object.assign({}, x, { estado, creadaD, firmaD, pagoD, dias: d, diasTxt, alerta, mes: creadaD ? ym(creadaD) : '' });
+}
+
+/* ═══════════ Filtros ═══════════ */
+function llenarFiltros() {
+  const opciones = (sel, vals, fmt) => {
+    const el = $(sel), actual = el.value;
+    const primero = el.options[0].outerHTML;
+    el.innerHTML = primero + vals.map(v => '<option value="' + esc(v) + '">' + esc(fmt ? fmt(v) : v) + '</option>').join('');
+    el.value = vals.indexOf(actual) >= 0 ? actual : '';
+  };
+  const uniq = k => [...new Set(ITEMS.map(x => x[k]).filter(Boolean))];
+  opciones('#fProyecto', uniq('proyecto').sort());
+  opciones('#fSolicitante', uniq('solicitante').sort((a, b) => a.localeCompare(b, 'es')));
+  opciones('#fMes', uniq('mes').sort().reverse(), mesLargo);
+}
+$('#fEstado').onclick = e => { const b = e.target.closest('button'); if (b) { F.estado = b.dataset.e; pintar(); } };
+$('#fProyecto').onchange = e => { F.proyecto = e.target.value; pintar(); };
+$('#fSolicitante').onchange = e => { F.solicitante = e.target.value; pintar(); };
+$('#fMes').onchange = e => { F.mes = e.target.value; pintar(); };
+$('#fBuscar').oninput = e => { F.q = e.target.value.trim().toLowerCase(); pintar(); };
+$('#btnLimpiar').onclick = () => {
+  F = { estado: '', proyecto: '', solicitante: '', mes: '', q: '' };
+  ['#fProyecto', '#fSolicitante', '#fMes', '#fBuscar'].forEach(s => $(s).value = '');
+  pintar();
+};
+
+// Todos los filtros menos el de estado (para tarjetas y gráficos)
+function base() {
+  return ITEMS.filter(x =>
+    (!F.proyecto || x.proyecto === F.proyecto) &&
+    (!F.solicitante || x.solicitante === F.solicitante) &&
+    (!F.mes || x.mes === F.mes) &&
+    (!F.q || [x.cliente, x.id, x.motivo, x.solicitante, x.observaciones, x.concepto].join(' ').toLowerCase().indexOf(F.q) >= 0));
+}
+const porEstado = (lista, e) => !e ? lista : e === 'alerta' ? lista.filter(x => x.alerta) : lista.filter(x => x.estado === e);
+
+/* ═══════════ Pintar ═══════════ */
+function pintar() {
+  if ($('#panel').hidden) return;
+  const b = base();
+  document.querySelectorAll('#fEstado button').forEach(x => x.classList.toggle('on', x.dataset.e === F.estado));
+  $('#btnLimpiar').hidden = !(F.estado || F.proyecto || F.solicitante || F.mes || F.q);
+  pintarKpis(b);
+  const ley = ESTADOS.map(e => '<span><i class="f-' + e.k + '" style="background:var(--st-' + e.k + ')"></i>' + e.nombre + '</span>').join('');
+  $('#ley1').innerHTML = ley;
+  $('#ley2').innerHTML = ESTADOS.slice(0, 2).map(e => '<span><i style="background:var(--st-' + e.k + ')"></i>' + e.nombre + '</span>').join('');
+  chartMes(porEstado(b, F.estado));
+  chartSolicitante(porEstado(b, F.estado));
+  pintarTabla(porEstado(b, F.estado));
+  $('#actualizado').textContent = ultimoRefresco ? 'Actualizado ' + ultimoRefresco.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' }) : '';
+  $('#pie').textContent = DEMO ? '' : 'Se actualiza sola cada ' + CONFIG.REFRESCO_MIN + ' min. Los cambios (firmas, pagos, observaciones) salen del Sheet de devoluciones.';
+}
+
+function pintarKpis(b) {
+  const suma = l => l.reduce((s, x) => s + x.valor, 0);
+  const firma = b.filter(x => x.estado === 'firma'), pago = b.filter(x => x.estado === 'pago'), pagada = b.filter(x => x.estado === 'pagada');
+  const atr = l => l.filter(x => x.alerta).length;
+  const tiempos = pagada.map(x => x.dias).filter(x => x != null);
+  const prom = tiempos.length ? (tiempos.reduce((s, x) => s + x, 0) / tiempos.length) : null;
+  const tile = (k, color, titulo, l, extra) =>
+    '<button class="card kpi' + (F.estado === k ? ' on' : '') + '" data-e="' + k + '" style="--k:' + color + '">' +
+    '<div class="t">' + titulo + '</div>' +
+    '<div class="n">' + l.length + '</div>' +
+    '<div class="v">' + cop(suma(l)) + '</div>' +
+    '<div class="x">' + extra + '</div></button>';
+  const txtAtr = (n, d) => n ? '<b>⚠ ' + n + ' atrasada' + (n > 1 ? 's' : '') + '</b> (más de ' + d + ' días)' : 'Ninguna atrasada';
+  $('#kpis').innerHTML =
+    tile('firma', 'var(--st-firma)', '✎ Pendientes de firma', firma, txtAtr(atr(firma), CONFIG.DIAS_ALERTA_FIRMA)) +
+    tile('pago', 'var(--st-pago)', '$ Por pagar', pago, txtAtr(atr(pago), CONFIG.DIAS_ALERTA_PAGO)) +
+    tile('pagada', 'var(--st-pagada)', '✓ Pagadas', pagada, prom == null ? '—' : 'Promedio ' + prom.toLocaleString('es-CO', { maximumFractionDigits: 1 }) + ' días de creación a pago') +
+    tile('', 'var(--accent)', 'Total solicitudes', b, b.length ? 'Abiertas: ' + (firma.length + pago.length) + ' · ' + cop(suma(firma) + suma(pago)) : '');
+  $('#kpis').querySelectorAll('.kpi').forEach(el => el.onclick = () => { F.estado = F.estado === el.dataset.e ? '' : el.dataset.e; pintar(); });
+}
+
+function ticks(max) {
+  if (max <= 0) return [0, 1];
+  const paso = max <= 5 ? 1 : max <= 10 ? 2 : max <= 25 ? 5 : Math.pow(10, Math.floor(Math.log10(max))) * (max / Math.pow(10, Math.floor(Math.log10(max))) <= 2.5 ? 0.5 : max / Math.pow(10, Math.floor(Math.log10(max))) <= 5 ? 1 : 2);
+  const t = [];
+  for (let v = 0; v < max + paso; v += paso) t.push(v);
+  if (t[t.length - 1] < max) t.push(t[t.length - 1] + paso);
+  return t;
+}
+
+// Rectángulo con esquinas superiores redondeadas (o derechas si horizontal)
+function barra(x, y, w, h, r, horizontal) {
+  if (w <= 0 || h <= 0) return '';
+  r = Math.min(r, w / 2, h / 2);
+  if (!r) return 'M' + x + ',' + y + 'h' + w + 'v' + h + 'h' + (-w) + 'Z';
+  if (horizontal) return 'M' + x + ',' + y + 'H' + (x + w - r) + 'Q' + (x + w) + ',' + y + ' ' + (x + w) + ',' + (y + r) + 'V' + (y + h - r) + 'Q' + (x + w) + ',' + (y + h) + ' ' + (x + w - r) + ',' + (y + h) + 'H' + x + 'Z';
+  return 'M' + x + ',' + (y + h) + 'V' + (y + r) + 'Q' + x + ',' + y + ' ' + (x + r) + ',' + y + 'H' + (x + w - r) + 'Q' + (x + w) + ',' + y + ' ' + (x + w) + ',' + (y + r) + 'V' + (y + h) + 'Z';
+}
+
+function tipFilas(titulo, filas, pie) {
+  return '<b>' + esc(titulo) + '</b>' + filas.map(f => '<div class="r"><span><i style="background:var(--st-' + f.k + ')"></i>' + esc(f.nombre) + '</span><span>' + f.n + ' · ' + cop(f.v) + '</span></div>').join('') + (pie ? '<div class="r" style="margin-top:4px"><span>Total</span><span>' + pie + '</span></div>' : '');
+}
+
+function chartMes(lista) {
+  const el = $('#chMes');
+  const meses = [...new Set(lista.map(x => x.mes).filter(Boolean))].sort().slice(-12);
+  if (!meses.length) { el.innerHTML = '<div class="vacio">Sin solicitudes para este filtro.</div>'; return; }
+  const data = meses.map(m => {
+    const d = { m, seg: ESTADOS.map(e => { const l = lista.filter(x => x.mes === m && x.estado === e.k); return { k: e.k, nombre: e.nombre, n: l.length, v: l.reduce((s, x) => s + x.valor, 0) }; }) };
+    d.total = d.seg.reduce((s, x) => s + x.n, 0); d.valor = d.seg.reduce((s, x) => s + x.v, 0);
+    return d;
+  });
+  const W = Math.max(280, el.clientWidth), H = 230, M = { t: 18, r: 6, b: 26, l: 30 };
+  const iw = W - M.l - M.r, ih = H - M.t - M.b;
+  const tk = ticks(Math.max(...data.map(d => d.total)));
+  const top = tk[tk.length - 1];
+  const y = v => M.t + ih - (v / top) * ih;
+  const band = iw / data.length, bw = Math.max(10, Math.min(46, band * 0.58));
+  let s = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Solicitudes por mes y estado">';
+  tk.forEach(t => { s += '<line class="' + (t ? 'grid' : 'base') + '" x1="' + M.l + '" x2="' + (W - M.r) + '" y1="' + y(t) + '" y2="' + y(t) + '"/><text class="ax" x="' + (M.l - 8) + '" y="' + (y(t) + 4) + '" text-anchor="end">' + t + '</text>'; });
+  data.forEach((d, i) => {
+    const cx = M.l + band * i + band / 2, x = cx - bw / 2;
+    const segs = d.seg.filter(g => g.n);
+    let acc = 0;
+    segs.forEach((g, j) => {
+      const y0 = y(acc), y1 = y(acc + g.n); acc += g.n;
+      const gap = j > 0 ? 2 : 0;
+      const h = y0 - y1 - gap;
+      s += '<path class="f-' + g.k + '" d="' + barra(x, y1, bw, h, j === segs.length - 1 ? 4 : 0) + '"/>';
+    });
+    s += '<text class="val" x="' + cx + '" y="' + (y(d.total) - 6) + '" text-anchor="middle">' + d.total + '</text>';
+    s += '<text class="ax" x="' + cx + '" y="' + (H - 8) + '" text-anchor="middle">' + mesCorto(d.m) + '</text>';
+    s += '<rect class="hit" x="' + (M.l + band * i) + '" y="' + M.t + '" width="' + band + '" height="' + ih + '" rx="6" data-tip="' + esc(tipFilas(mesLargo(d.m), d.seg, d.total + ' · ' + cop(d.valor))) + '"/>';
+  });
+  el.innerHTML = s + '</svg>';
+}
+
+function chartSolicitante(lista) {
+  const el = $('#chSol');
+  const abiertas = lista.filter(x => x.estado !== 'pagada');
+  const nombres = [...new Set(abiertas.map(x => x.solicitante))];
+  if (!nombres.length) { el.innerHTML = '<div class="vacio">' + (lista.length ? '✓ No hay solicitudes abiertas para este filtro.' : 'Sin solicitudes para este filtro.') + '</div>'; return; }
+  const data = nombres.map(n => {
+    const seg = ESTADOS.slice(0, 2).map(e => { const l = abiertas.filter(x => x.solicitante === n && x.estado === e.k); return { k: e.k, nombre: e.nombre, n: l.length, v: l.reduce((s, x) => s + x.valor, 0) }; });
+    return { n, seg, total: seg[0].n + seg[1].n, valor: seg[0].v + seg[1].v };
+  }).sort((a, b) => b.total - a.total || b.valor - a.valor).slice(0, 10);
+  const W = Math.max(280, el.clientWidth), fila = 30, M = { t: 4, r: 34, b: 4, l: Math.min(150, W * 0.38) };
+  const H = M.t + M.b + fila * data.length;
+  const max = Math.max(...data.map(d => d.total));
+  const iw = W - M.l - M.r;
+  const x = v => M.l + (v / max) * iw;
+  let s = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Solicitudes abiertas por solicitante">';
+  s += '<line class="base" x1="' + M.l + '" x2="' + M.l + '" y1="' + M.t + '" y2="' + (H - M.b) + '"/>';
+  data.forEach((d, i) => {
+    const yy = M.t + i * fila, bh = 16, by = yy + (fila - bh) / 2;
+    const nombre = d.n.length > 22 ? d.n.slice(0, 21) + '…' : d.n;
+    s += '<text class="ax" x="' + (M.l - 8) + '" y="' + (by + 12) + '" text-anchor="end" style="fill:var(--text)">' + esc(nombre) + '</text>';
+    const segs = d.seg.filter(g => g.n);
+    let acc = 0;
+    segs.forEach((g, j) => {
+      const x0 = x(acc) + (j > 0 ? 2 : 0), x1 = x(acc + g.n); acc += g.n;
+      s += '<path class="f-' + g.k + '" d="' + barra(x0, by, x1 - x0, bh, j === segs.length - 1 ? 4 : 0, true) + '"/>';
+    });
+    s += '<text class="val" x="' + (x(d.total) + 6) + '" y="' + (by + 12) + '">' + d.total + '</text>';
+    s += '<rect class="hit" x="0" y="' + yy + '" width="' + W + '" height="' + fila + '" rx="6" data-tip="' + esc(tipFilas(d.n, d.seg, d.total + ' · ' + cop(d.valor))) + '"/>';
+  });
+  el.innerHTML = s + '</svg>';
+}
+
+function chipEstado(x) {
+  const e = EST[x.estado];
+  return '<span class="chip ' + x.estado + '">' + e.icono + ' ' + e.nombre + '</span>';
+}
+
+function pintarTabla(lista) {
+  const k = ORDEN.k, dir = ORDEN.dir;
+  const ordenEstado = { firma: 0, pago: 1, pagada: 2 };
+  const val = x => k === 'creada' ? (x.creadaD ? +x.creadaD : 0) : k === 'estado' ? ordenEstado[x.estado] * 1e6 - (x.dias || 0) : k === 'dias' || k === 'valor' ? (x[k] == null ? -1 : x[k]) : String(x[k] || '').toLowerCase();
+  const filas = lista.slice().sort((a, b) => { const va = val(a), vb = val(b); return (va > vb ? 1 : va < vb ? -1 : 0) * dir; });
+  document.querySelectorAll('#tabla th').forEach(th => {
+    th.querySelector('.flecha') && th.querySelector('.flecha').remove();
+    if (th.dataset.k && th.dataset.k === k) th.insertAdjacentHTML('beforeend', ' <span class="flecha">' + (dir > 0 ? '▲' : '▼') + '</span>');
+  });
+  $('#conteo').textContent = '· ' + filas.length + (filas.length === 1 ? ' solicitud' : ' solicitudes') + ' · ' + cop(filas.reduce((s, x) => s + x.valor, 0));
+  if (!filas.length) { $('#tabla tbody').innerHTML = '<tr><td colspan="10" class="vacio">No hay solicitudes con estos filtros.</td></tr>'; return; }
+  $('#tabla tbody').innerHTML = filas.map(x => {
+    const docs = urlSegura(x.docsUrl), pdf = urlSegura(x.pdfUrl);
+    const diasCelda = x.dias == null ? '—' : (x.alerta ? '<span class="chip alerta" title="' + esc(x.diasTxt) + '">⚠ ' + x.dias + '</span>' : '<span title="' + esc(x.diasTxt) + '">' + x.dias + '</span>');
+    return '<tr>' +
+      '<td>' + chipEstado(x) + '<div class="id" style="margin-top:4px">' + esc(x.id) + '</div></td>' +
+      '<td class="dias">' + fCorta(x.creadaD) + (x.pagoD ? '<div class="id">pagada ' + fCorta(x.pagoD) + '</div>' : x.firmaD ? '<div class="id">firmada ' + fCorta(x.firmaD) + '</div>' : '') + '</td>' +
+      '<td class="num">' + diasCelda + '<div class="id">' + esc(x.diasTxt) + '</div></td>' +
+      '<td><div class="cli">' + esc(x.cliente) + '</div><div class="mot">' + esc(x.motivo) + '</div></td>' +
+      '<td class="num"><b>' + cop(x.valor) + '</b></td>' +
+      '<td>' + esc(x.solicitante) + '</td>' +
+      '<td>' + esc(x.proyecto) + '</td>' +
+      '<td>' + (esc(x.aprobadoPor) || '<span class="muted">—</span>') + '</td>' +
+      '<td><div class="obs">' + (esc(x.observaciones) || '<span class="muted">—</span>') + '</div></td>' +
+      '<td class="links">' + (docs ? '<a href="' + esc(docs) + '" target="_blank" rel="noopener">📁 Docs</a>' : '') + (pdf ? '<a href="' + esc(pdf) + '" target="_blank" rel="noopener">📄 PDF</a>' : '') + (!docs && !pdf ? '<span class="muted">—</span>' : '') + '</td>' +
+      '</tr>';
+  }).join('');
+}
+document.querySelectorAll('#tabla th').forEach(th => th.onclick = () => {
+  const k = th.dataset.k; if (!k) return;
+  ORDEN = { k, dir: ORDEN.k === k ? -ORDEN.dir : (k === 'cliente' || k === 'solicitante' || k === 'proyecto' || k === 'estado' ? 1 : -1) };
+  pintar();
+});
+
+/* ═══════════ Tooltip ═══════════ */
+const tip = $('#tip');
+function moverTip(e, t) {
+  tip.innerHTML = t; tip.hidden = false;
+  const r = tip.getBoundingClientRect();
+  let x = e.clientX + 14, y = e.clientY + 14;
+  if (x + r.width > innerWidth - 8) x = e.clientX - r.width - 14;
+  if (y + r.height > innerHeight - 8) y = e.clientY - r.height - 14;
+  tip.style.left = Math.max(8, x) + 'px'; tip.style.top = Math.max(8, y) + 'px';
+}
+document.addEventListener('mousemove', e => { const t = e.target.closest && e.target.closest('[data-tip]'); if (t) moverTip(e, t.getAttribute('data-tip')); else tip.hidden = true; });
+document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('[data-tip]'); if (t) moverTip(e, t.getAttribute('data-tip')); });
+document.addEventListener('scroll', () => tip.hidden = true, true);
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(pintar, 150); });
+
+/* ═══════════ Datos de ejemplo (modo demo) ═══════════ */
+function demo() {
+  const sol = ['Wendy Ortiz', 'Yeison Velez', 'Karen Quintero', 'Carlos Pineda', 'Eduardo Rojas', 'Natalia Castiblanco'];
+  const proy = ['CDI / Círculo de Importadores', 'CDI / Círculo de Importadores', 'Fluxi', 'Mentes Geniales'];
+  const cli = ['Andrés Gómez', 'Paula Ríos', 'Jorge Herrera', 'Diana Martínez', 'Luis Cárdenas', 'Sofía Pardo', 'Mateo Rincón', 'Valentina Cruz', 'Camilo Duarte', 'Laura Méndez'];
+  const mot = ['Retracto dentro del plazo', 'Pago doble por error', 'No pudo asistir al programa', 'Cobro duplicado en pasarela', 'Cambio de programa'];
+  const lid = ['Carlos Mejía', 'Karen Valero', 'Natalia Castiblanco Díaz'];
+  const hoy = new Date(); const out = [];
+  let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + 'T10:00:00';
+  for (let i = 0; i < 34; i++) {
+    const hace = Math.floor(rnd() * 110);
+    const c = new Date(hoy - hace * 864e5);
+    const firmado = hace > 2 ? rnd() > 0.12 : rnd() > 0.6;
+    const pagado = firmado && (hace > 6 ? rnd() > 0.15 : rnd() > 0.7);
+    const f = firmado ? new Date(+c + Math.floor(rnd() * 3) * 864e5) : null;
+    const p = pagado ? new Date(+f + (1 + Math.floor(rnd() * 5)) * 864e5) : null;
+    out.push({
+      id: 'CDI-DEV-' + iso(c).slice(0, 10).replace(/-/g, '') + '-1' + String(i).padStart(5, '0'),
+      creada: iso(c), proyecto: proy[i % proy.length], solicitante: sol[Math.floor(rnd() * sol.length)],
+      cliente: cli[Math.floor(rnd() * cli.length)], valor: Math.round((300000 + rnd() * 4700000) / 1000) * 1000,
+      motivo: mot[Math.floor(rnd() * mot.length)], firmado, pagado,
+      observaciones: rnd() > 0.85 ? 'Certificación bancaria vencida, pedir una nueva' : '',
+      aprobadoPor: firmado ? lid[Math.floor(rnd() * lid.length)] : '',
+      fechaFirma: f ? iso(f > hoy ? hoy : f) : '', fechaPago: p ? iso(p > hoy ? hoy : p) : '', docsUrl: '', pdfUrl: '',
+    });
+  }
+  return out;
+}
+
+cargar(true);
+</script>
+</body>
+</html>
