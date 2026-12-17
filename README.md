@@ -14,15 +14,14 @@ Panel visual del estado de las solicitudes de devolución de Círculo de Importa
 Este repositorio **no tiene datos**: es solo la página (`index.html`).
 Al abrirse, la página pide los datos a un Apps Script de solo lectura,
 "Devoluciones CDI · API Dashboard", que pertenece a la cuenta de contabilidad.
-Ese script lee el Sheet de devoluciones y **solo responde si recibe la clave de acceso**.
+Ese script lee el Sheet de devoluciones.
 
 No se envían cédulas, cuentas bancarias, correos ni teléfonos: solo los datos que muestra el panel.
 
 ## Acceso
 
-- El enlace de acceso llega al correo de contabilidad cuando se ejecuta `crearClave()` en el Apps Script de la API.
-- Ese enlace se abre una vez en cada computador o celular, y el navegador guarda el acceso.
-- **Quitar el acceso a todos:** ejecutar de nuevo `crearClave()`. El enlace anterior deja de funcionar y llega uno nuevo.
+- El dashboard está **abierto**: cualquiera con el enlace ve los datos, sin clave.
+- **Volver a pedir clave:** poner `REQUIERE_CLAVE = true` en el Apps Script de la API (y publicar una nueva versión) y `REQUIERE_CLAVE: true` en `index.html`. Después ejecutar `crearClave()`, que envía el enlace de acceso al correo.
 - **Ver la página con datos de ejemplo:** agregar `?demo` al final de la URL.
 
 ## Configuración

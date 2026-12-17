@@ -253,6 +253,7 @@ const CONFIG = {
   DIAS_ALERTA_FIRMA: 2,   // pendiente de firma por más de N días → atrasada
   DIAS_ALERTA_PAGO: 3,    // firmada sin pagar por más de N días → atrasada
   REFRESCO_MIN: 5,        // se actualiza sola cada N minutos
+  REQUIERE_CLAVE: false,  // true → pide la clave de acceso (debe coincidir con la API)
 };
 
 const ESTADOS = [
@@ -330,8 +331,8 @@ async function cargar(mostrarCarga) {
     recibir(demo(), new Date());
     return;
   }
-  const clave = localStorage.getItem(LS_CLAVE);
-  if (!clave) return mostrarAcceso('');
+  const clave = localStorage.getItem(LS_CLAVE) || '';
+  if (CONFIG.REQUIERE_CLAVE && !clave) return mostrarAcceso('');
   $('#acceso').hidden = true;
   if (mostrarCarga && !ITEMS.length) $('#cargando').hidden = false;
   $('#btnRefrescar').disabled = true;
@@ -361,7 +362,7 @@ function recibir(items, cuando) {
   $('#cargando').hidden = true;
   $('#panel').hidden = false;
   $('#btnRefrescar').hidden = false;
-  $('#btnSalir').hidden = DEMO;
+  $('#btnSalir').hidden = DEMO || !CONFIG.REQUIERE_CLAVE;
   $('#lnkSheet').hidden = DEMO;
   $('#lnkSheet').href = CONFIG.SHEET_URL;
   llenarFiltros();
